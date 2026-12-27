@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./Keyboard.css";
+import useKeySound from "./useKeySound";
 
 // Each key: [event.code, label, character, shifted character, width in units]
 const chars = (codes, plain, shifted) =>
@@ -25,9 +26,11 @@ export default function RainyKeyboard({ nextChar, onKey }) {
   const [down, setDown] = useState({}); // code -> "hit" | "miss"
   const expected = useRef(nextChar);
   expected.current = nextChar;
+  const playKeySound = useKeySound();
 
   useEffect(() => {
     const press = (e) => {
+      if (!e.repeat) playKeySound();
       const want = expected.current;
       const typed = e.key === "Enter" ? "\n" : e.key === "Tab" ? "\t" : e.key;
       const miss = want && typed.length === 1 && typed !== want;
@@ -44,7 +47,7 @@ export default function RainyKeyboard({ nextChar, onKey }) {
       window.removeEventListener("keyup", release, true);
       window.removeEventListener("blur", clear);
     };
-  }, []);
+  }, [playKeySound]);
 
   return (
     <div className="rk">
@@ -64,6 +67,7 @@ export default function RainyKeyboard({ nextChar, onKey }) {
                 style={{ "--u": u }}
                 onPointerDown={(e) => {
                   e.preventDefault(); // keeps focus on your typing input
+                  playKeySound();
                   if (ch) onKey?.(ch);
                   else if (code === "Backspace") onKey?.("Backspace");
                 }}
