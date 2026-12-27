@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-// import Keyboard from "../components/keyboard/Keyboard";
+import RainyKeyboard from "../components/keyboard/Keyboard";
 
 function home() {
   return (
@@ -17,7 +17,9 @@ function home() {
         >
           START PLAYING &rarr;
         </Link>
-        {/* <Keyboard /> */}
+        <div className="home-keyboard-wrapper">
+          <RainyKeyboard />
+        </div>
       </div>
     </div>
   );

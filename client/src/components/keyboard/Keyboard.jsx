@@ -1,109 +1,79 @@
-import React, { useState, useEffect } from 'react';
-import { keyboardRows } from './keyboardlayout';
-import './Keyboard.css';
+import { useEffect, useRef, useState } from "react";
+import "./Keyboard.css";
 
-const Keyboard = () => {
-  const [keyState, setKeyState] = useState({
-    activeCodes: [],
-    pressedKeys: {}
-  });
+// Each key: [event.code, label, character, shifted character, width in units]
+const chars = (codes, plain, shifted) =>
+  codes.map((c, i) => [c, plain[i].toUpperCase(), plain[i], shifted[i], 1]);
+const letters = (s) => chars([...s].map((c) => "Key" + c), s.toLowerCase(), s);
+const mod = (code, label, u, ch) => [code, label, ch, ch, u];
+
+const ROWS = [
+  [...chars(["Backquote", ..."1234567890".split("").map((d) => "Digit" + d), "Minus", "Equal"],
+    "`1234567890-=", "~!@#$%^&*()_+"), mod("Backspace", "Back", 2)],
+  [mod("Tab", "Tab", 1.5, "\t"), ...letters("QWERTYUIOP"),
+  ...chars(["BracketLeft", "BracketRight"], "[]", "{}"), ["Backslash", "\\", "\\", "|", 1.5]],
+  [mod("CapsLock", "Caps", 1.75), ...letters("ASDFGHJKL"),
+  ...chars(["Semicolon", "Quote"], ";'", ':"'), mod("Enter", "Enter", 2.25, "\n")],
+  [mod("ShiftLeft", "Shift", 2.25), ...letters("ZXCVBNM"),
+  ...chars(["Comma", "Period", "Slash"], ",./", "<>?"), mod("ShiftRight", "Shift", 2.75)],
+  [mod("ControlLeft", "Ctrl", 1.25), mod("MetaLeft", "Win", 1.25), mod("AltLeft", "Alt", 1.25),
+  mod("Space", "", 6.25, " "), mod("AltRight", "Alt", 1.25), mod("Fn", "Fn", 1.25),
+  mod("ContextMenu", "Menu", 1.25), mod("ControlRight", "Ctrl", 1.25)],
+];
+
+export default function RainyKeyboard({ nextChar, onKey }) {
+  const [down, setDown] = useState({}); // code -> "hit" | "miss"
+  const expected = useRef(nextChar);
+  expected.current = nextChar;
 
   useEffect(() => {
-    const handleKeyDown = (e) => {
-      setKeyState((prev) => {
-        if (!prev.activeCodes.includes(e.code)) {
-          // Limit to 7 keys pressed at a time
-          if (prev.activeCodes.length >= 7) {
-            return prev;
-          }
-          return {
-            activeCodes: [...prev.activeCodes, e.code],
-            pressedKeys: {
-              ...prev.pressedKeys,
-              [e.key.toLowerCase()]: true,
-              [e.code]: true
-            }
-          };
-        }
-        return prev;
-      });
+    const press = (e) => {
+      const want = expected.current;
+      const typed = e.key === "Enter" ? "\n" : e.key === "Tab" ? "\t" : e.key;
+      const miss = want && typed.length === 1 && typed !== want;
+      setDown((d) => ({ ...d, [e.code]: miss ? "miss" : "hit" }));
     };
-
-    const handleKeyUp = (e) => {
-      setKeyState((prev) => {
-        if (prev.activeCodes.includes(e.code)) {
-          const newPressedKeys = { ...prev.pressedKeys };
-          delete newPressedKeys[e.key.toLowerCase()];
-          delete newPressedKeys[e.code];
-          return {
-            activeCodes: prev.activeCodes.filter(code => code !== e.code),
-            pressedKeys: newPressedKeys
-          };
-        }
-        return prev;
-      });
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
+    const release = (e) => setDown(({ [e.code]: _, ...rest }) => rest);
+    const clear = () => setDown({});
+    // Capture phase: runs before your game moves on to the next character
+    window.addEventListener("keydown", press, true);
+    window.addEventListener("keyup", release, true);
+    window.addEventListener("blur", clear);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener("keydown", press, true);
+      window.removeEventListener("keyup", release, true);
+      window.removeEventListener("blur", clear);
     };
   }, []);
 
-  const isKeyPressed = (keyLabel) => {
-    const labelLower = keyLabel.toLowerCase();
-    
-    // Map special keys from the layout to common KeyboardEvent key or code values
-    const keyMap = {
-      'backspace': 'backspace',
-      'tab': 'tab',
-      'caps': 'capslock',
-      'enter': 'enter',
-      'shift': 'shift',
-      'ctrl': 'control',
-      'alt': 'alt',
-      'win': 'meta',
-      'space': ' ',
-      'fn': 'fn',
-      'menu': 'contextmenu'
-    };
-
-    const mappedKey = keyMap[labelLower] || labelLower;
-    
-    return keyState.pressedKeys[mappedKey] || 
-           keyState.pressedKeys[`Key${keyLabel.toUpperCase()}`] ||
-           keyState.pressedKeys[`Digit${keyLabel}`] ||
-           (labelLower === 'space' && keyState.pressedKeys[' ']);
-  };
-
   return (
-    <div className="pixel-keyboard-container">
-      {keyboardRows.map((row, rowIndex) => (
-        <div key={rowIndex} className="pixel-keyboard-row">
-          {row.map((keyObj, keyIndex) => {
-            const pressed = isKeyPressed(keyObj.key);
-            // Default width if not specified
-            const keyWidth = keyObj.width ? `${keyObj.width}px` : '44px';
-            
+    <div className="rk">
+      {ROWS.map((row, i) => (
+        <div className="rk-row" key={i}>
+          {row.map(([code, label, ch, shifted, u]) => {
+            const next = nextChar && (nextChar === ch || nextChar === shifted);
+            const isMod = label.length > 1;
             return (
-              <div
-                key={keyIndex}
-                className={`pixel-key ${pressed ? 'pressed' : ''}`}
-                style={{ width: keyWidth }}
+              <button
+                key={code}
+                type="button"
+                tabIndex={-1}
+                aria-label={label || "Space"}
+                className={["rk-key", isMod && "mod", next && "next", down[code]]
+                  .filter(Boolean).join(" ")}
+                style={{ "--u": u }}
+                onPointerDown={(e) => {
+                  e.preventDefault(); // keeps focus on your typing input
+                  if (ch) onKey?.(ch);
+                  else if (code === "Backspace") onKey?.("Backspace");
+                }}
               >
-                <div className="pixel-key-content">
-                  {keyObj.key}
-                </div>
-              </div>
+                {label}
+              </button>
             );
           })}
         </div>
       ))}
     </div>
   );
-};
-
-export default Keyboard;
+}

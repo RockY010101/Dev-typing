@@ -1,72 +1,81 @@
-.pixel-keyboard-container {
+@import url("https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap");
+
+.rk {
+  --gap: 6px;
+  width: min(844px, 100%);
+  box-sizing: border-box;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  /* Mechanical Keyboard Frame */
-  background-color: #2e3440; 
-  padding: 16px 16px 24px 16px; 
-  border: 4px solid #1a1c23;
-  border-radius: 2px;
-  box-shadow: 
-    inset 4px 4px 0px rgba(255, 255, 255, 0.1),
-    inset -4px -4px 0px rgba(0, 0, 0, 0.4),
-    0 15px 30px rgba(0, 0, 0, 0.8);
-  align-items: center;
-  justify-content: center;
-  margin-top: 2rem;
-  width: fit-content;
+  gap: var(--gap);
+  background: #5a3423;
+  border: 4px solid #2a170f;
 }
 
-.pixel-keyboard-row {
+.rk-row {
   display: flex;
-  gap: 4px;
-  justify-content: center;
-  width: 100%;
+  gap: var(--gap);
 }
 
-.pixel-key {
-  /* Exact pixel art blocky look */
-  background-color: #555d68; 
-  border: 2px solid #1a1c23; 
-  border-bottom-width: 8px;
-  border-radius: 0; /* Sharp corners for pixel look */
-  
-  color: white;
-  font-family: 'Press Start 2P', monospace !important;
-  font-size: 10px;
-  
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  height: 48px;
+.rk-key {
+  flex: var(--u) var(--u) calc((var(--u) - 1) * var(--gap));
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  overflow: hidden;
   box-sizing: border-box;
-  text-transform: uppercase;
-  
-  /* Inner bevel for 3D keycap effect */
-  box-shadow: 
-    inset 2px 2px 0px rgba(255, 255, 255, 0.25), 
-    inset -2px -2px 0px rgba(0, 0, 0, 0.4);
-  
-  /* Snappy linear transition for mechanical feel */
-  transition: border-bottom-width 0.05s linear, transform 0.05s linear, background-color 0.05s linear, box-shadow 0.05s linear;
-  user-select: none;
+  font: 700 14px "Silkscreen", monospace;
+  color: #3a2116;
+  background: #f3dfbd;
+  border: 0;
+  border-bottom: 8px solid #b98c62;
+  cursor: pointer;
+  touch-action: manipulation;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+      100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+      4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
 }
 
-.pixel-key-content {
-  margin-top: -4px; /* visually center text above the thick bottom */
-  pointer-events: none;
+.rk-key.mod {
+  font-size: 11px;
+  background: #8a5236;
+  color: #fff1d6;
+  border-bottom-color: #4d2a1a;
 }
 
-.pixel-key.pressed {
-  border-bottom-width: 2px;
-  transform: translateY(6px);
-  background-color: #4a515a;
-  box-shadow: 
-    inset 2px 2px 0px rgba(0, 0, 0, 0.4), 
-    inset -2px -2px 0px rgba(255, 255, 255, 0.05);
+.rk-key.next {
+  background: #f97316;
+  color: #1d0d02;
+  border-bottom-color: #9a4307;
 }
 
-.pixel-key.pressed .pixel-key-content {
-  margin-top: 0;
+.rk-key.hit,
+.rk-key:active {
+  background: #ffd27a;
+  color: #3a2116;
+  border-bottom-width: 3px;
+  transform: translateY(5px);
+}
+
+.rk-key.miss {
+  background: #b3261e;
+  color: #fff;
+  border-bottom-color: #64120d;
+  transform: translateY(5px);
+}
+
+@media (max-width: 600px) {
+  .rk {
+    --gap: 3px;
+    padding: 6px;
+  }
+
+  .rk-key {
+    height: 38px;
+    font-size: 9px;
+  }
+
+  .rk-key.mod {
+    font-size: 7px;
+  }
 }
