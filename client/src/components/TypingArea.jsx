@@ -101,10 +101,20 @@ const snippetsData = {
   }
 };
 
-function TypingArea({ language, difficulty, onComplete }) {
+function TypingArea({
+  language,
+  difficulty,
+  onComplete,
+  inputEnabled = true,
+  onNextChar,
+  virtualKey = null,
+  focusTrigger = 0,
+  compact = false,
+}) {
   const [snippet, setSnippet] = useState('');
   const [userInput, setUserInput] = useState('');
   const inputRef = useRef(null);
+  const lastVirtualSeqRef = useRef(null);
 
   // Metrics state
   const [startTime, setStartTime] = useState(null);
@@ -148,34 +158,44 @@ function TypingArea({ language, difficulty, onComplete }) {
   }, [startTime, isFinished]);
 
   useEffect(() => {
-    if (inputRef.current && !isFinished) {
-      inputRef.current.focus();
+    if (!inputEnabled || isFinished) return;
+    const rafId = requestAnimationFrame(() => {
+      if (inputRef.current) {
+        inputRef.current.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [snippet, isFinished, inputEnabled, focusTrigger]);
+
+  useEffect(() => {
+    if (onNextChar) {
+      onNextChar(inputEnabled && !isFinished ? snippet[userInput.length] : undefined);
     }
-  }, [snippet, isFinished]);
+  }, [snippet, userInput, isFinished, inputEnabled, onNextChar]);
 
-  const handleInputChange = (e) => {
-    if (isFinished) return;
+  const applyValue = (val) => {
+    if (!inputEnabled || isFinished) return;
 
-    const val = e.target.value;
-    
     // Start timer on first keystroke
     if (!startTime && val.length > 0) {
       setStartTime(Date.now());
     }
 
+    let nextErrors = totalErrors;
     // Check if new keystroke is an error
     if (val.length > userInput.length) {
       const charIndex = val.length - 1;
       if (val[charIndex] !== snippet[charIndex]) {
-        setTotalErrors(prev => prev + 1);
+        nextErrors = totalErrors + 1;
+        setTotalErrors(nextErrors);
       }
     }
 
     if (val.length <= snippet.length) {
       setUserInput(val);
-      
+
       // Check if finished
-      if (val.length === snippet.length) {
+      if (val.length === snippet.length && snippet.length > 0) {
         const finishTime = Date.now();
         setIsFinished(true);
         clearInterval(timerRef.current);
@@ -187,10 +207,10 @@ function TypingArea({ language, difficulty, onComplete }) {
         const timeTakenMinutes = timeTakenMs / 60000;
         const wordsTyped = snippet.length / 5;
         const wpm = Math.round(wordsTyped / (timeTakenMinutes || 1)) || 0;
-        
+
         // Ensure accuracy doesn't go below 0
-        const accuracy = Math.max(0, Math.round(((snippet.length - totalErrors) / snippet.length) * 100));
-        
+        const accuracy = Math.max(0, Math.round(((snippet.length - nextErrors) / snippet.length) * 100));
+
         if (onComplete) {
           onComplete({ wpm, accuracy, timeTaken: timeTakenSeconds });
         }
@@ -198,8 +218,64 @@ function TypingArea({ language, difficulty, onComplete }) {
     }
   };
 
+  const virtualKeyHandlerRef = useRef(null);
+  virtualKeyHandlerRef.current = (k) => {
+    if (!inputEnabled || isFinished) return;
+    if (inputRef.current && document.activeElement !== inputRef.current) {
+      inputRef.current.focus({ preventScroll: true });
+    }
+
+    if (k === 'Backspace') {
+      if (userInput.length > 0) {
+        applyValue(userInput.slice(0, -1));
+      }
+    } else if (k === '\t') {
+      const pos = userInput.length;
+      let spaces = 0;
+      while (pos + spaces < snippet.length && snippet[pos + spaces] === ' ') {
+        spaces++;
+      }
+      if (spaces === 0) spaces = 2;
+      const syntheticVal = userInput + ' '.repeat(spaces);
+      if (syntheticVal.length <= snippet.length) {
+        let newErrors = 0;
+        for (let i = 0; i < spaces; i++) {
+          if (snippet[pos + i] !== ' ') newErrors++;
+        }
+        const nextErrors = totalErrors + newErrors;
+        if (newErrors > 0) setTotalErrors(nextErrors);
+        setUserInput(syntheticVal);
+        if (!startTime) setStartTime(Date.now());
+        if (syntheticVal.length === snippet.length && snippet.length > 0) {
+          const finishTime = Date.now();
+          setIsFinished(true);
+          clearInterval(timerRef.current);
+          const timeTakenMs = finishTime - (startTime || finishTime);
+          const timeTakenSeconds = Math.round(timeTakenMs / 1000);
+          setElapsed(timeTakenSeconds);
+          const wordsTyped = snippet.length / 5;
+          const wpm = Math.round(wordsTyped / ((timeTakenMs / 60000) || 1)) || 0;
+          const accuracy = Math.max(0, Math.round(((snippet.length - nextErrors) / snippet.length) * 100));
+          if (onComplete) onComplete({ wpm, accuracy, timeTaken: timeTakenSeconds });
+        }
+      }
+    } else if (k.length === 1) {
+      applyValue(userInput + k);
+    }
+  };
+
+  useEffect(() => {
+    if (!virtualKey || virtualKey.seq === lastVirtualSeqRef.current) return;
+    lastVirtualSeqRef.current = virtualKey.seq;
+    virtualKeyHandlerRef.current?.(virtualKey.char);
+  }, [virtualKey]);
+
+  const handleInputChange = (e) => {
+    applyValue(e.target.value);
+  };
+
   const handleContainerClick = () => {
-    if (inputRef.current && !isFinished) {
+    if (inputRef.current && inputEnabled && !isFinished) {
       inputRef.current.focus();
     }
   };
@@ -225,7 +301,10 @@ function TypingArea({ language, difficulty, onComplete }) {
   };
 
   return (
-    <div className="typing-area-wrapper" onClick={handleContainerClick}>
+    <div
+      className={`typing-area-wrapper${compact ? ' typing-area-compact' : ''}`}
+      onClick={handleContainerClick}
+    >
       <div className="typing-area-header" style={{ justifyContent: 'flex-end' }}>
         <div className="typing-stats">
           <span>{Math.round((userInput.length / snippet.length) * 100 || 0)}%</span>
@@ -245,7 +324,13 @@ function TypingArea({ language, difficulty, onComplete }) {
         aria-label="Typing input area"
         value={userInput}
         onChange={handleInputChange}
+        readOnly={!inputEnabled}
+        tabIndex={inputEnabled ? 0 : -1}
         onKeyDown={(e) => {
+          if (!inputEnabled) {
+            e.preventDefault();
+            return;
+          }
           if (e.key === 'Tab') {
             e.preventDefault();
             if (isFinished) return;

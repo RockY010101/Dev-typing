@@ -22,13 +22,27 @@ const ROWS = [
   mod("ContextMenu", "Menu", 1.25), mod("ControlRight", "Ctrl", 1.25)],
 ];
 
-export default function RainyKeyboard({ nextChar, onKey }) {
+export default function RainyKeyboard({
+  nextChar,
+  onKey,
+  autoKey = null,
+  interactive = true,
+}) {
   const [down, setDown] = useState({}); // code -> "hit" | "miss"
   const expected = useRef(nextChar);
   expected.current = nextChar;
   const playKeySound = useKeySound();
 
   useEffect(() => {
+    if (!autoKey) return;
+    playKeySound();
+  }, [autoKey, playKeySound]);
+
+  useEffect(() => {
+    if (!interactive) {
+      setDown({});
+      return;
+    }
     const press = (e) => {
       if (!e.repeat) playKeySound();
       const want = expected.current;
@@ -36,7 +50,9 @@ export default function RainyKeyboard({ nextChar, onKey }) {
       const miss = want && typed.length === 1 && typed !== want;
       setDown((d) => ({ ...d, [e.code]: miss ? "miss" : "hit" }));
     };
-    const release = (e) => setDown(({ [e.code]: _, ...rest }) => rest);
+    const release = (e) => {
+      setDown(({ [e.code]: _, ...rest }) => rest);
+    };
     const clear = () => setDown({});
     // Capture phase: runs before your game moves on to the next character
     window.addEventListener("keydown", press, true);
@@ -46,31 +62,45 @@ export default function RainyKeyboard({ nextChar, onKey }) {
       window.removeEventListener("keydown", press, true);
       window.removeEventListener("keyup", release, true);
       window.removeEventListener("blur", clear);
+      setDown({});
     };
-  }, [playKeySound]);
+  }, [interactive, playKeySound]);
+
+  const releasePointerKey = (code) => {
+    setDown(({ [code]: _, ...rest }) => rest);
+  };
 
   return (
     <div className="rk">
       {ROWS.map((row, i) => (
         <div className="rk-row" key={i}>
           {row.map(([code, label, ch, shifted, u]) => {
-            const next = nextChar && (nextChar === ch || nextChar === shifted);
+            const next =
+              interactive && nextChar && (nextChar === ch || nextChar === shifted);
             const isMod = label.length > 1;
+            const keyState = autoKey === code ? "hit" : down[code];
             return (
               <button
                 key={code}
                 type="button"
                 tabIndex={-1}
                 aria-label={label || "Space"}
-                className={["rk-key", isMod && "mod", next && "next", down[code]]
+                className={["rk-key", isMod && "mod", next && "next", keyState]
                   .filter(Boolean).join(" ")}
                 style={{ "--u": u }}
                 onPointerDown={(e) => {
                   e.preventDefault(); // keeps focus on your typing input
+                  if (!interactive) return;
                   playKeySound();
+                  const miss =
+                    nextChar && ch && ch.length === 1 && ch !== nextChar;
+                  setDown((d) => ({ ...d, [code]: miss ? "miss" : "hit" }));
                   if (ch) onKey?.(ch);
                   else if (code === "Backspace") onKey?.("Backspace");
                 }}
+                onPointerUp={() => releasePointerKey(code)}
+                onPointerCancel={() => releasePointerKey(code)}
+                onPointerLeave={() => releasePointerKey(code)}
               >
                 {label}
               </button>

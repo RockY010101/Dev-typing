@@ -225,12 +225,297 @@ body,
   text-transform: uppercase;
   font-family: '"Press Start 2P", monospace';
   font-size: 14px;
+  cursor: pointer;
   transition: all 0.2s;
 }
 
-.start-button:hover {
+.start-button:hover:not(:disabled) {
   background-color: white;
   color: #111827;
+}
+
+.start-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Intro Transition & In-Place Game Layout */
+.home-container.home-intro-active {
+  cursor: pointer;
+  user-select: none;
+}
+
+.home-container.home-game-layout {
+  justify-content: space-between;
+  padding-top: 0.25rem;
+  padding-bottom: 1rem;
+  cursor: default;
+}
+
+.home-game-layout .home-text-center {
+  flex: 1;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 960px;
+  gap: 0.75rem;
+}
+
+.home-logo-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  position: relative;
+  min-height: 1.2em;
+}
+
+.home-logo-slot.is-logo {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 844px;
+  gap: 0.75rem;
+  padding: 0.15rem 0.25rem;
+  box-sizing: border-box;
+}
+
+.home-title.is-fading-out {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.home-title.is-typing-display {
+  font-size: clamp(1.6rem, 6.8vw, 4.75rem);
+  min-height: 1.2em;
+  margin-bottom: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+.home-title.is-top-logo {
+  font-size: clamp(1.1rem, 2.8vw, 1.85rem);
+  margin: 0;
+  text-shadow: 3px 3px 0 #8b5cf6, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+  white-space: nowrap;
+}
+
+.home-title.is-reduced-fading,
+.home-keyboard-wrapper.is-reduced-fading {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.intro-typed-text {
+  display: inline-block;
+}
+
+.intro-caret {
+  display: inline-block;
+  width: 0.42em;
+  height: 0.92em;
+  margin-left: 0.12em;
+  background-color: #f97316;
+  box-shadow: 3px 3px 0 #8b5cf6;
+  animation: cursorBlink 0.7s steps(2, start) infinite;
+}
+
+.home-hero-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 180ms ease;
+}
+
+.home-hero-controls.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-boot-terminal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: min(320px, 90vw);
+  min-height: 4.9rem;
+  padding: 0.85rem 1.2rem;
+  margin: 0 auto 0.25rem;
+  background: rgba(10, 10, 10, 0.82);
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+  box-sizing: border-box;
+  gap: 0.45rem;
+}
+
+.intro-boot-terminal.is-short {
+  min-height: 2.6rem;
+  justify-content: center;
+}
+
+.intro-boot-line {
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: clamp(0.82rem, 2.2vw, 1rem);
+  color: #d1d5db;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  text-align: left;
+  animation: bootLineIn 140ms ease both;
+}
+
+.intro-boot-line.is-ready {
+  color: #22c55e;
+  font-weight: 700;
+}
+
+.intro-boot-prompt {
+  font-family: 'JetBrains Mono', monospace !important;
+  color: #f97316;
+  margin-right: 0.3rem;
+}
+
+.intro-boot-cursor {
+  font-family: 'JetBrains Mono', monospace !important;
+  animation: cursorBlink 0.65s steps(2, start) infinite;
+}
+
+@keyframes bootLineIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-typing-slot {
+  width: 100%;
+  max-width: 844px;
+  margin: auto 0;
+  opacity: 0;
+  animation: typingAreaFadeIn 420ms ease forwards;
+}
+
+@keyframes typingAreaFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.home-practice-link {
+  color: #d1d5db;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 10, 10, 0.6);
+  padding: 0.45rem 0.75rem;
+  font-size: 0.62rem;
+  text-decoration: none;
+  text-transform: uppercase;
+  border-radius: 6px;
+  transition: opacity 220ms ease, color 0.2s ease, border-color 0.2s ease;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-practice-link.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.home-practice-link:hover {
+  color: #f97316;
+  border-color: #f97316;
+}
+
+.home-keyboard-wrapper.is-bottom-docked {
+  margin-top: 0.5rem;
+}
+
+.intro-skip-hint {
+  margin-top: 0.75rem;
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.typing-area-wrapper.typing-area-compact {
+  min-height: 0;
+  text-align: left;
+}
+
+.typing-area-wrapper.typing-area-compact .typing-area-header {
+  margin-bottom: 0.6rem;
+}
+
+.typing-area-wrapper.typing-area-compact .typing-stats,
+.typing-area-wrapper.typing-area-compact .typing-timer {
+  font-size: clamp(0.8rem, 2vw, 1rem);
+}
+
+.typing-area-wrapper.typing-area-compact .typing-code-display {
+  padding: clamp(0.9rem, 2.5vw, 1.5rem);
+  font-size: clamp(0.9rem, 2.2vw, 1.25rem);
+  line-height: 1.55;
+  max-height: 36vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+  .home-logo-slot.is-logo {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .home-practice-link {
+    font-size: 0.55rem;
+    padding: 0.35rem 0.6rem;
+  }
+
+  .intro-boot-terminal {
+    min-width: min(280px, 92vw);
+    padding: 0.75rem 1rem;
+  }
+
+  .typing-area-wrapper.typing-area-compact .typing-code-display {
+    max-height: 32vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-title,
+  .home-hero-controls,
+  .home-keyboard-wrapper,
+  .home-practice-link {
+    transition: opacity 220ms ease !important;
+  }
+
+  .home-typing-slot {
+    animation: typingAreaFadeIn 220ms ease forwards !important;
+  }
+
+  .intro-boot-line,
+  .intro-caret,
+  .intro-boot-cursor,
+  .typing-char-cursor {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 .page-container {
